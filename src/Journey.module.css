@@ -365,6 +365,7 @@
 }
 
 .plaque {
+  position: relative;
   width: min(560px, 44vw);
   padding: 40px 44px;
   background: rgb(27 24 20 / 95%);
@@ -381,6 +382,17 @@
 .plaque[data-shown] {
   opacity: 1;
   transform: none;
+}
+.plaque .back {
+  top: 20px;
+  right: 20px;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+}
+.track[data-flat] .back {
+  display: none; /* no map to go back to */
 }
 .kicker {
   color: var(--bronze);
@@ -465,6 +477,7 @@
   width: auto;
 }
 .plaque .contactTitle {
+  padding-right: 48px;
   font-size: 34px;
   letter-spacing: 0.04em;
   margin-bottom: 22px;

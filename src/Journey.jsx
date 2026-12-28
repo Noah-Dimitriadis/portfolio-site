@@ -175,6 +175,17 @@ function useReveal() {
   return ref;
 }
 
+// A link, so usePageTravel flies it like any other jump.
+const BackToMap = () => (
+  <a
+    href="#projects"
+    className={`${styles.close} ${styles.back}`}
+    aria-label="Back to the map"
+  >
+    ×
+  </a>
+);
+
 function Job({ job, sectionRef }) {
   const plaque = useReveal();
   return (
@@ -185,6 +196,7 @@ function Job({ job, sectionRef }) {
       data-nav={`#${PLACES[job.id].section}`}
     >
       <div ref={plaque} className={styles.plaque}>
+        <BackToMap />
         <p className={styles.kicker}>{job.kind}</p>
         <h2>{job.title}</h2>
         <p className={styles.org}>
@@ -221,6 +233,7 @@ function Contact({ sectionRef }) {
       data-nav="#contact"
     >
       <div ref={plaque} className={styles.plaque}>
+        <BackToMap />
         <h2 className={styles.contactTitle}>Contact</h2>
         <div className={styles.links}>
           <a
