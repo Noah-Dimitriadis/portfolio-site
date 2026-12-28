@@ -28,7 +28,7 @@
 /* with a finger, every drag moves the map; Next and the signs move the page */
 @media (pointer: coarse) {
   .world[data-live],
-  .world[data-live] ~ .stage > * {
+  .world[data-live] ~ .stage > :not(.dialog) {
     touch-action: none;
   }
 }
@@ -470,6 +470,7 @@
   margin-bottom: 22px;
 }
 .footer {
+  pointer-events: auto;
   position: absolute;
   inset: auto 0 0;
   display: flex;
