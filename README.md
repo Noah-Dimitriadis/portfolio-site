@@ -1,6 +1,6 @@
 # portfolio
 
-Personal portfolio site — Dracula-themed, React + Vite, served via nginx in Docker.
+Personal portfolio site — Roman-themed, React + Vite with a three.js project map, served via nginx in Docker.
 
 ## Prerequisites
 
@@ -17,21 +17,18 @@ npm run dev
 
 ## Customize before deploying
 
-1. **`src/App.jsx`** — fill in the `TODO` fields:
-   - Project URLs and GitHub links
-   - Contact links (email, GitHub, LinkedIn)
-   - IBM experience bullets
-   - Add/remove projects in the `PROJECTS` array
+1. **Content** — the intro text and skills are in `src/App.jsx`, experience is in
+   `src/experience.js`, and the contact links are in `src/Journey.jsx`.
+
+   Projects live in **`src/projects.js`**. Each one names its building (`piece`, built in
+   `src/map/pieces.js`) and where it stands on the map (`at`). Roads are `ROUTES` in
+   `src/map/geography.js`.
 
 2. **`src/App.module.css`** — tweak spacing or colors here if needed
 
 3. **`index.html`** — update `<title>` and `<meta name="description">`
 
-4. **Photo** — drop `photo.jpg` into `public/`, then in `App.jsx` replace the
-   avatar placeholder block with:
-   ```jsx
-   <img src="/photo.jpg" alt="Noah" />
-   ```
+4. **Photo** — replace `public/headshot.jpeg`. Any size works; it gets cropped to 3:4.
 
 5. **Resume** — drop `resume.pdf` into `public/`
 
@@ -82,9 +79,15 @@ portfolio/
 │   ├── photo.jpg       ← your photo (add this)
 │   └── resume.pdf      ← your resume (add this)
 ├── src/
-│   ├── App.jsx         ← all content lives here
+│   ├── App.jsx         ← nav, intro and skills
+│   ├── projects.js     ← project content and map positions
+│   ├── map/            ← the 3D world; the camera follows the page (STOPS in World.jsx)
+│   ├── Journey.jsx     ← everything over the map: projects, experience, contact
+│   ├── experience.js   ← experience content
+│   ├── Thunder.jsx     ← lightning over the intro (click the sky)
+│   ├── useSnapToMap.js ← carries wheel scrolls from the intro to the map
 │   ├── App.module.css  ← all styles
-│   ├── index.css       ← global resets + Dracula vars
+│   ├── index.css       ← global resets + colour and type vars
 │   └── main.jsx        ← entry point
 ├── Dockerfile
 ├── nginx.conf

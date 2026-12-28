@@ -7,26 +7,35 @@
 }
 
 :root {
-  --bg: #282a36;
-  --bg-line: #44475a;
-  --comment: #6272a4;
-  --purple: #bd93f9;
-  --cyan: #8be9fd;
-  --green: #50fa7b;
-  --fg: #f8f8f2;
-  --font-mono: "JetBrains Mono", "Fira Code", "Cascadia Code", monospace;
+  --smoke: #2b2a28;
+  --basalt: #383633;
+  --field: #1b1814;
+  --marble: #e8e2d6;
+  --stone: #a8a196;
+  --bronze: #b8955a;
+  --bronze-faint: rgb(184 149 90 / 35%);
+  --pompeii: #8c3b2e; /* only for things that need a click */
+  --pompeii-lit: #a4472f;
+  --sea: #376469; /* matches palette.js `mid` */
+  --road: #8a6a3e;
+  --display: "Cinzel", Georgia, serif;
+  --body: "EB Garamond", Georgia, serif;
+  --label:
+    "Cormorant Garamond", "EB Garamond", Georgia, serif; /* the quote widget's face */
 }
 
 html {
   scroll-behavior: smooth;
+  scrollbar-gutter: stable; /* no shift while useSnapToMap locks scrolling */
+  scrollbar-color: var(--road) var(--smoke);
 }
 
 body {
-  background: var(--bg);
-  color: var(--fg);
-  font-family: var(--font-mono);
-  font-size: 14px;
-  line-height: 1.6;
+  background: var(--smoke);
+  color: var(--marble);
+  font-family: var(--body);
+  font-size: 18px;
+  line-height: 1.5;
   min-height: 100vh;
   -webkit-font-smoothing: antialiased;
 }
@@ -37,63 +46,28 @@ a {
 }
 
 button {
-  font-family: var(--font-mono);
+  font-family: inherit;
   cursor: pointer;
 }
 
 img {
   display: block;
   max-width: 100%;
+  height: auto;
 }
 
-/* Scrollbar */
-::-webkit-scrollbar {
-  width: 6px;
-}
-::-webkit-scrollbar-track {
-  background: var(--bg);
-}
-::-webkit-scrollbar-thumb {
-  background: var(--bg-line);
-  border-radius: 3px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: var(--comment);
+::selection {
+  background: var(--pompeii);
+  color: var(--marble);
 }
 
-/* Blinking cursor utility */
-@keyframes blink {
-  0%,
-  100% {
-    opacity: 1;
+:focus-visible {
+  outline: 2px solid var(--bronze);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
   }
-  50% {
-    opacity: 0;
-  }
-}
-
-.cursor {
-  display: inline-block;
-  width: 9px;
-  height: 15px;
-  background: var(--purple);
-  margin-left: 3px;
-  vertical-align: middle;
-  animation: blink 1.1s step-end infinite;
-}
-
-/* Fade-in on load */
-@keyframes fadeUp {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.fade-up {
-  animation: fadeUp 0.5s ease both;
 }
