@@ -3,11 +3,11 @@
 import {
   BoxGeometry,
   BufferAttribute,
+  BufferGeometry,
   Color,
   CylinderGeometry,
   ExtrudeGeometry,
   LatheGeometry,
-  OctahedronGeometry,
   Shape,
   SphereGeometry,
   TorusGeometry,
@@ -86,15 +86,43 @@ export const lathe = (profile, color, x = 0, y = 0, z = 0, sides = 20) =>
     color,
   );
 
-export const shard = (r, h, color, x = 0, y = 0, z = 0) =>
-  paint(
-    faceted(new OctahedronGeometry(r).scale(1, h / (2 * r), 1)).translate(
-      x,
-      y + h / 2,
-      z,
-    ),
-    color,
+// A closed ring with flat sides, facing out at r and in at inner. The first side
+// is square to +z.
+export const band = (inner, r, h, color, y, sides) => {
+  const k = 1 / Math.cos(Math.PI / sides); // corners lie further out than sides
+  const profile = [
+    [inner, 0],
+    [r, 0],
+    [r, h],
+    [inner, h],
+    [inner, 0],
+  ].map(([a, b]) => new Vector2(a * k, b));
+  const g = new LatheGeometry(profile, sides, Math.PI / sides);
+  return paint(faceted(g).translate(0, y, 0), color);
+};
+
+// Left without an outline: for parts too fine for one, or whose neighbours' would
+// show through.
+export const plain = (part) => {
+  part.userData.plain = true;
+  return part;
+};
+
+// Flat triangles given as corner points, with one colour each.
+export const facets = (corners, colors) => {
+  const g = new BufferGeometry();
+  g.setAttribute(
+    "position",
+    new BufferAttribute(new Float32Array(corners.flat()), 3),
   );
+  g.computeVertexNormals();
+  const c = new Float32Array(corners.length * 3);
+  corners.forEach((_, k) =>
+    new Color(colors[Math.floor(k / 3)]).toArray(c, k * 3),
+  );
+  g.setAttribute("color", new BufferAttribute(c, 3));
+  return g;
+};
 
 export const slab = (shape, depth, color, x, y, z, curveSegments = 6) =>
   paint(
