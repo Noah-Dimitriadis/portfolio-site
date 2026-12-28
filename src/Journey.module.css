@@ -1,0 +1,551 @@
+/* ── The map behind everything ───────────────────────────────────────────── */
+
+.track {
+  position: relative;
+}
+
+.world {
+  position: fixed;
+  inset: 0 0 auto;
+  height: 100vh;
+  height: 100lvh;
+  background: #8f8893; /* dusk cloud, until the map draws */
+  user-select: none;
+  /* sideways drags pan the map, vertical ones still scroll the page */
+  touch-action: pan-y;
+}
+.world[data-live] {
+  cursor: grab;
+}
+.world[data-live]:active {
+  cursor: grabbing;
+}
+.world[data-hover] {
+  cursor: pointer;
+}
+/* once zoomed in, drags go every way */
+.world[data-zoomed] {
+  touch-action: none;
+}
+
+.loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-style: italic;
+}
+
+.label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 4px 10px;
+  border: 1px solid rgb(184 149 90 / 55%);
+  background: rgb(27 24 20 / 88%);
+  color: var(--marble);
+  font: 500 12px/1.3 var(--display);
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  transition:
+    background 0.15s,
+    opacity 0.25s,
+    visibility 0.25s;
+}
+.label[data-active] {
+  background: var(--pompeii);
+  border-color: var(--bronze);
+}
+.label[data-hidden] {
+  opacity: 0;
+  visibility: hidden;
+}
+
+/* landmarks that lead to a section, rather than opening a window */
+.signpost {
+  background: var(--marble);
+  border-color: var(--field);
+  color: var(--field);
+}
+.signpost[data-active] {
+  color: var(--marble);
+}
+.signpost[data-edge="right"]::after {
+  content: " →";
+}
+.signpost[data-edge="left"]::before {
+  content: "← ";
+}
+
+/* ── Intro: above the clouds, with room below it for them to part ────────── */
+
+.intro {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100vh - 66px);
+  min-height: calc(100svh - 66px);
+  margin-bottom: 45vh;
+  overflow-x: clip;
+}
+.track[data-flat] .intro {
+  margin-bottom: 0;
+  background: linear-gradient(#5b5868, #c9a983);
+}
+/* touch momentum can't be steered from script, so the browser does the snapping */
+@media (pointer: coarse) {
+  :global(html):has(.track:not([data-flat])) {
+    scroll-snap-type: y proximity;
+  }
+  .stage {
+    scroll-snap-align: start;
+  }
+}
+
+.thunder {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.thunder path {
+  fill: #ffeeb0;
+  stroke: #2a2733;
+  stroke-width: 3;
+  stroke-linejoin: miter;
+  paint-order: stroke;
+  animation: strike 0.8s ease-out both;
+}
+@keyframes strike {
+  0% {
+    opacity: 0;
+  }
+  8%,
+  35% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* ── Sections: they float over the map and let clicks through ────────────── */
+
+.stage,
+.stop {
+  position: relative;
+  z-index: 1;
+  pointer-events: none;
+}
+.stage > *,
+.plaque {
+  pointer-events: auto;
+}
+
+.stage {
+  height: 100vh;
+  height: 100svh;
+  min-height: 560px;
+}
+.stage > .stageTitle {
+  position: absolute;
+  top: 80px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 10px 24px;
+  border: 1px solid rgb(184 149 90 / 55%);
+  background: rgb(27 24 20 / 88%);
+  font: 500 26px/1 var(--display);
+  letter-spacing: 0.08em;
+  pointer-events: none;
+}
+
+.controls {
+  position: absolute;
+  inset: auto 0 28px;
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  transition: opacity 0.2s;
+}
+.stage > .controls {
+  pointer-events: none;
+}
+.controls[data-away] {
+  opacity: 0;
+  visibility: hidden;
+}
+.controls button {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--bronze);
+  background: var(--field);
+  color: var(--marble);
+  font: 500 14px/1 var(--display);
+  pointer-events: auto;
+  transition: background 0.15s;
+}
+.controls button:hover:not(:disabled) {
+  background: var(--pompeii);
+}
+.controls button:disabled {
+  color: var(--stone);
+  cursor: default;
+}
+.zoom {
+  display: flex;
+}
+.zoom button {
+  min-width: 44px;
+  padding: 0 8px;
+  font-size: 18px;
+}
+.zoom button + button {
+  border-left: 0;
+}
+.zoom button:nth-child(2) {
+  min-width: 58px;
+  font-size: 14px;
+}
+
+/* ── Project window ──────────────────────────────────────────────────────── */
+
+.window {
+  position: absolute;
+  top: 50%;
+  right: max(4vw, 24px);
+  width: min(460px, calc(100% - 32px));
+  transform: translateY(-50%);
+  filter: drop-shadow(0 16px 32px rgb(0 0 0 / 50%));
+  animation: rise 0.35s ease both;
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(calc(-50% + 14px));
+  }
+}
+.windowBody {
+  position: relative;
+  padding: 46px 42px 42px;
+  line-height: 1.45;
+}
+.windowBody h3,
+.list h3 {
+  font: 500 21px/1.25 var(--display);
+}
+.windowBody h3 {
+  padding-right: 32px;
+}
+.windowBody hr {
+  width: 40px;
+  border: 0;
+  border-top: 1px solid var(--bronze);
+  margin: 16px 0;
+}
+.year {
+  color: var(--bronze);
+  margin-bottom: 10px;
+}
+.stack,
+.access {
+  color: var(--stone);
+  font-style: italic;
+}
+.close {
+  position: absolute;
+  top: 34px;
+  right: 34px;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  background: none;
+  color: var(--bronze);
+  font: 28px/1 var(--body);
+}
+.close:hover {
+  color: var(--marble);
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 20px;
+  margin-top: 16px;
+}
+.primary {
+  padding: 8px 18px;
+  background: var(--pompeii);
+  transition: background 0.15s;
+}
+.primary:hover {
+  background: var(--pompeii-lit);
+}
+.quiet {
+  border-bottom: 1px solid var(--bronze);
+}
+.quiet:hover {
+  border-color: var(--marble);
+}
+
+/* ── List ────────────────────────────────────────────────────────────────── */
+
+.dialog {
+  width: min(760px, calc(100% - 32px));
+  max-height: min(82vh, 900px);
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--bronze);
+  background: var(--field);
+  color: var(--marble);
+  overscroll-behavior: contain;
+}
+.dialog::backdrop {
+  background: rgb(27 24 20 / 65%);
+}
+.dialogBody {
+  position: relative;
+  padding: 36px 40px 20px;
+}
+.dialogBody .close {
+  top: 24px;
+  right: 24px;
+}
+.dialogBody h2 {
+  font: 500 26px/1.2 var(--display);
+  letter-spacing: 0.04em;
+}
+.list {
+  list-style: none;
+}
+.list li {
+  padding: 24px 0;
+}
+.list li + li {
+  border-top: 1px solid var(--bronze-faint);
+}
+.list .stack {
+  margin-top: 6px;
+}
+
+/* ── Experience and contact plaques ──────────────────────────────────────── */
+
+.stop {
+  min-height: 135vh;
+  /* nav links land with the plaque centred, not its section */
+  scroll-margin-top: calc(-1 * max(26px, min(17vh, 67.5vh - 414px)));
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 110px 6vw 60px;
+}
+/* plaques change sides as the road winds */
+.stop:nth-of-type(odd):not(.harbour) {
+  justify-content: flex-start;
+}
+
+.plaque {
+  width: min(560px, 44vw);
+  padding: 40px 44px;
+  background: rgb(27 24 20 / 95%);
+  border: 1px solid var(--bronze);
+  outline: 0.5px solid var(--bronze);
+  outline-offset: -7px;
+  box-shadow: 0 18px 40px rgb(0 0 0 / 40%);
+  opacity: 0;
+  transform: translateY(36px);
+  transition:
+    opacity 0.6s ease,
+    transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.plaque[data-shown] {
+  opacity: 1;
+  transform: none;
+}
+.kicker {
+  color: var(--bronze);
+  font: 500 15px/1.2 var(--display);
+  margin-bottom: 8px;
+}
+.plaque h2 {
+  font: 500 27px/1.2 var(--display);
+  text-wrap: balance;
+}
+.org {
+  margin-top: 6px;
+}
+.org span {
+  margin-left: 10px;
+  color: var(--stone);
+  font-style: italic;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, auto);
+  justify-content: space-between;
+  gap: 16px;
+  margin: 24px 0 20px;
+}
+.stats div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+}
+.stats dd {
+  font: 500 30px/1.1 var(--display);
+  color: var(--bronze);
+}
+.stats dt {
+  max-width: 7.5em;
+  font-size: 16px;
+  line-height: 1.2;
+  color: var(--stone);
+}
+
+.plaque details {
+  border-top: 1px solid var(--bronze-faint);
+}
+.plaque summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 9px 0;
+  font-size: 19px;
+  cursor: pointer;
+  list-style: none;
+}
+.plaque summary::-webkit-details-marker {
+  display: none;
+}
+.plaque summary::after {
+  content: "+";
+  color: var(--bronze);
+  font: 500 20px/1 var(--display);
+}
+.plaque details[open] summary::after {
+  content: "−";
+}
+.plaque summary:hover {
+  color: var(--bronze);
+}
+.plaque details p {
+  padding-bottom: 14px;
+  color: #cfc8ba;
+  font-size: 17px;
+  line-height: 1.45;
+}
+
+.harbour {
+  scroll-margin-top: 0;
+  min-height: 100vh;
+  min-height: 100svh;
+}
+.harbour .plaque {
+  width: auto;
+}
+.plaque .contactTitle {
+  font-size: 34px;
+  letter-spacing: 0.04em;
+  margin-bottom: 22px;
+}
+.footer {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 16px;
+  padding: 14px max(24px, 3vw);
+  background: rgb(27 24 20 / 88%);
+  border-top: 1px solid var(--bronze);
+  font-size: 16px;
+}
+
+/* ── No WebGL: plain sections on the page background ─────────────────────── */
+
+.track[data-flat] .stage {
+  height: auto;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 72px 24px 0;
+}
+.track[data-flat] .stageTitle {
+  position: static;
+  transform: none;
+  width: fit-content;
+  margin: 0 auto;
+}
+.track[data-flat] .stop {
+  min-height: 0;
+  justify-content: center;
+}
+.track[data-flat] .plaque {
+  width: min(760px, 100%);
+}
+
+/* ── Phones ──────────────────────────────────────────────────────────────── */
+
+@media (max-width: 860px) {
+  .window {
+    top: auto;
+    bottom: 12px;
+    right: 16px;
+    transform: none;
+    font-size: 16px;
+  }
+  .windowBody {
+    padding: 38px 32px 34px;
+  }
+  @keyframes rise {
+    from {
+      opacity: 0;
+    }
+  }
+  .dialogBody {
+    padding: 28px 22px 12px;
+  }
+
+  /* the landmark shows above, the plaque scrolls up over it */
+  .stop {
+    min-height: 0;
+    scroll-margin-top: 0;
+    align-items: flex-end;
+    padding: 58vh 16px 24px;
+  }
+  .plaque {
+    width: 100%;
+    padding: 32px 28px;
+  }
+  .plaque h2 {
+    font-size: 23px;
+  }
+  .org span {
+    display: block;
+    margin-left: 0;
+  }
+  .stats {
+    grid-template-columns: 1fr 1fr;
+  }
+  .harbour {
+    padding-bottom: 84px;
+  }
+  .harbour .plaque {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .window {
+    animation: none;
+  }
+  .plaque {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
