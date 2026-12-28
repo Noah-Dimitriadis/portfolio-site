@@ -1,4 +1,5 @@
 import { BoxGeometry, Color, Path, Shape } from "three";
+import { GREEK } from "./greek";
 import { C } from "./palette";
 import {
   arcade,
@@ -9,7 +10,6 @@ import {
   drum,
   gable,
   halfRing,
-  hull,
   lathe,
   paint,
   range,
@@ -539,95 +539,30 @@ function arch() {
   ];
 }
 
-// Iota, beta and mu in the angular hand of Greek inscriptions, one unit tall:
-// [width, outline, ...holes].
-const GREEK = [
-  [
-    0.42,
-    [
-      [0, 0],
-      [0.42, 0],
-      [0.42, 0.14],
-      [0.31, 0.2],
-      [0.31, 0.8],
-      [0.42, 0.86],
-      [0.42, 1],
-      [0, 1],
-      [0, 0.86],
-      [0.11, 0.8],
-      [0.11, 0.2],
-      [0, 0.14],
-    ],
-  ],
-  [
-    0.68,
-    [
-      [0, 0],
-      [0.46, 0],
-      [0.68, 0.2],
-      [0.68, 0.36],
-      [0.52, 0.52],
-      [0.64, 0.66],
-      [0.64, 0.82],
-      [0.44, 1],
-      [0, 1],
-      [0, 0.88],
-      [0.08, 0.83],
-      [0.08, 0.17],
-      [0, 0.12],
-    ],
-    [
-      [0.27, 0.17],
-      [0.27, 0.42],
-      [0.39, 0.42],
-      [0.49, 0.28],
-      [0.39, 0.17],
-    ],
-    [
-      [0.27, 0.6],
-      [0.27, 0.84],
-      [0.38, 0.84],
-      [0.46, 0.73],
-      [0.38, 0.6],
-    ],
-  ],
-  [
-    0.96,
-    [
-      [0, 0],
-      [0.24, 0],
-      [0.3, 0.56],
-      [0.48, 0.2],
-      [0.66, 0.56],
-      [0.72, 0],
-      [0.96, 0],
-      [0.84, 1],
-      [0.66, 1],
-      [0.48, 0.62],
-      [0.3, 1],
-      [0.12, 1],
-    ],
-  ],
-];
-
-// Chapter-house letters: a solid colour with a gold edge standing out behind it.
-function letters(height, fill, edge) {
-  const gap = 0.17;
+// Chapter-house letters: a colour on a gold border on a dark edge, as if stitched
+// on in layers. `plain` skips the usual outline, which is too coarse for them.
+function letters(em, fill, border) {
+  const gap = 0.16;
   const total = GREEK.reduce((w, [n]) => w + n + gap, -gap);
-  let x = -total / 2;
-  return GREEK.flatMap(([w, outline, ...holes]) => {
+  let left = -total / 2;
+  return GREEK.flatMap(([width, ...layers]) => {
+    const x = left;
+    left += width + gap;
     const trace = (path, pts) => {
       pts.forEach(([a, b], i) =>
-        path[i ? "lineTo" : "moveTo"]((a + x) * height, b * height),
+        path[i ? "lineTo" : "moveTo"]((a + x) * em, b * em),
       );
       path.closePath();
       return path;
     };
-    const shape = trace(new Shape(), outline);
-    shape.holes = holes.map((h) => trace(new Path(), h));
-    x += w + gap;
-    const front = slab(shape, 0.05, fill, 0, 0, 0);
-    return [front, paint(hull(front, 0.017), edge).translate(0, 0, -0.028)];
+    return layers.map(([outline, ...holes], i) => {
+      const shape = trace(new Shape(), outline);
+      shape.holes = holes.map((h) => trace(new Path(), h));
+      const color = [C.ink, border, fill][i];
+      const plate = slab(shape, 0.012, color, 0, 0, i * 0.012);
+      plate.userData.plain = true;
+      return plate;
+    });
   });
 }
 
@@ -683,10 +618,10 @@ function guild() {
         .translate(-0.56 + i * 0.16, y + 0.81, -0.08),
     ),
     // the sign over the door
-    box(1.14, 0.5, 0.05, C.marble, 0, y + 0.56, 0.44),
-    box(1.2, 0.03, 0.08, C.bronze, 0, y + 1.06, 0.46),
-    letters(0.38, "#23508f", C.bronze).map((g) =>
-      g.translate(0, y + 0.61, 0.51),
+    box(1.14, 0.66, 0.05, C.marble, 0, y + 0.56, 0.44),
+    box(1.2, 0.03, 0.08, C.bronze, 0, y + 1.22, 0.46),
+    letters(0.52, "#23508f", "#e0b45c").map((g) =>
+      g.translate(-0.04, y + 0.755, 0.475),
     ),
     tower(-0.76, 0.36, 0.98),
     tower(0.76, 0.36, 0.98),

@@ -174,6 +174,8 @@ export function assemble(parts, outline = 0.011) {
   const flat = parts.flat(Infinity);
   return {
     body: mergeGeometries(flat),
-    ink: mergeGeometries(flat.map((p) => hull(p, outline))),
+    ink: mergeGeometries(
+      flat.filter((p) => !p.userData.plain).map((p) => hull(p, outline)),
+    ),
   };
 }
