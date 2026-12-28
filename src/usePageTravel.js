@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useRef } from "react";
 
 const ease = (t) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
+const FADE_MS = 160; // as in Journey.module.css
+const FLIGHT_MS = 1150;
 const NEAR = 2; // px that still count as being at the map
 
 const placeOf = (hash) => {
@@ -12,13 +14,14 @@ const placeOf = (hash) => {
   return Math.max(0, scrollY + el.getBoundingClientRect().top - margin);
 };
 
-export default function usePageTravel(sections, enabled) {
+export default function usePageTravel(sections, view, enabled) {
   const go = useRef(null);
 
   useEffect(() => {
     const touch = matchMedia("(pointer: coarse)").matches;
     const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const root = document.documentElement;
+    let side = 0; // of the map the last touch began on: -1 above, 1 below
     let raf = 0; // set while gliding, and until the wheel's momentum runs out
     let landed = 0;
     let lastWheel = 0;
@@ -55,7 +58,40 @@ export default function usePageTravel(sections, enabled) {
       raf = requestAnimationFrame(step);
     };
 
+    // Jumps that would rush past other sections don't scroll through them. The
+    // cards fade, the page moves at once, and the camera flies straight over.
+    let hop = [];
+    const land = () => {
+      hop.forEach(clearTimeout);
+      hop = [];
+      root.removeAttribute("data-flying");
+    };
+    const skips = (hash) => {
+      const all = sections.current;
+      const here = all.findLastIndex(
+        (el) => el.getBoundingClientRect().top <= innerHeight / 2,
+      );
+      const there =
+        hash === "#top" ? 0 : all.findIndex((el) => el.id === hash.slice(1));
+      return there >= 0 && Math.abs(there - Math.max(0, here)) > 1;
+    };
+    const fly = (hash) => {
+      release();
+      catchFlicks(false);
+      root.setAttribute("data-flying", "");
+      hop = [
+        setTimeout(() => {
+          view.current.fly(FLIGHT_MS);
+          scrollTo({ top: placeOf(hash), behavior: "instant" });
+        }, FADE_MS),
+        setTimeout(land, FADE_MS + FLIGHT_MS * 0.85),
+      ];
+    };
+
     go.current = (hash) => {
+      land();
+      side = 0; // this is a jump, not a flick to be caught at the map
+      if (enabled && !calm && view.current.fly && skips(hash)) return fly(hash);
       const far = Math.abs(placeOf(hash) - scrollY) / innerHeight;
       travel(() => placeOf(hash), Math.min(1500, 750 + 200 * far));
     };
@@ -125,12 +161,11 @@ export default function usePageTravel(sections, enabled) {
     // out of the clouds one way or the other, or square with the map if it's
     // only just off it.
     let fingers = 0;
-    let side = 0; // of the map the last touch began on: -1 above, 1 below
     let idle = 0;
     let last = scrollY;
     let down = true;
     const rest = () => {
-      if (fingers || raf) return;
+      if (fingers || raf || hop.length) return;
       const { from, to } = range();
       const off = scrollY - to;
       // set while at rest, so it's in place before the next flick begins
@@ -188,13 +223,14 @@ export default function usePageTravel(sections, enabled) {
     on.forEach(([type, fn]) => window.addEventListener(type, fn, passive));
     return () => {
       release();
+      land();
       catchFlicks(false);
       clearTimeout(key);
       clearTimeout(idle);
       document.removeEventListener("click", click);
       on.forEach(([type, fn]) => window.removeEventListener(type, fn));
     };
-  }, [sections, enabled]);
+  }, [sections, view, enabled]);
 
   return useCallback((hash) => go.current?.(hash), []);
 }

@@ -724,6 +724,7 @@ function Rig({ selected, view, labels, frame, sections, onLive, onZoom }) {
   const now = useRef(null);
   const live = useRef(null);
   const base = useRef(1);
+  const flight = useRef(null); // a jump under way: where from, and how far along
 
   useLayoutEffect(() => {
     gl.shadowMap.autoUpdate = false;
@@ -751,6 +752,11 @@ function Rig({ selected, view, labels, frame, sections, onLive, onZoom }) {
           1 - py / size.height,
           1.6,
         ),
+      // Glide from here to wherever the page is about to be, in one go.
+      fly: (ms) => {
+        if (now.current)
+          flight.current = { from: { ...now.current }, t: 0, ms };
+      },
       reset: () => {
         Object.assign(u, { x: 0, y: 0, zoom: 1 });
         onZoom(1);
@@ -802,7 +808,9 @@ function Rig({ selected, view, labels, frame, sections, onLive, onZoom }) {
     }
 
     const [at, raw] = journey(sections.current, window.innerHeight);
-    const isLive = at === MAP ? raw < 0.25 : at === MAP - 1 && raw > 0.8;
+    const isLive =
+      !flight.current &&
+      (at === MAP ? raw < 0.25 : at === MAP - 1 && raw > 0.8);
     if (isLive !== live.current) onLive((live.current = isLive));
     // Forget where the visitor had wandered to, but not until the map is out of
     // the picture, or the camera would swing back to the middle on its way.
@@ -832,7 +840,22 @@ function Rig({ selected, view, labels, frame, sections, onLive, onZoom }) {
 
     const c = (now.current ??= { ...goal });
     const pace = view.current.held ? 22 : at === MAP && raw === 0 ? 6 : 9;
-    for (const k of Object.keys(goal))
+    const f = flight.current;
+    if (f) {
+      f.t = Math.min(1, f.t + (dt * 1000) / f.ms);
+      const e = MathUtils.smootherstep(f.t, 0, 1);
+      for (const k of Object.keys(goal))
+        c[k] = MathUtils.lerp(f.from[k], goal[k], e);
+      // climb on the way over, higher for a longer trip
+      const far = Math.hypot(goal.x - f.from.x, goal.y - f.from.y);
+      const climb = Math.min(0.5, far / 30);
+      c.h =
+        f.from.h *
+        (goal.h / f.from.h) ** e *
+        (1 + climb * Math.sin(Math.PI * e));
+      if (f.t === 1) flight.current = null;
+    }
+    for (const k of f ? [] : Object.keys(goal))
       c[k] =
         still() || Math.abs(goal[k] - c[k]) < 0.0005
           ? goal[k]
