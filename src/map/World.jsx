@@ -8,6 +8,7 @@ import {
   CylinderGeometry,
   DataTexture,
   ExtrudeGeometry,
+  Float32BufferAttribute,
   MathUtils,
   MeshBasicMaterial,
   MeshToonMaterial,
@@ -421,6 +422,57 @@ function Clouds({ frame }) {
 }
 
 // ── Projects ─────────────────────────────────────────────────────────────────
+// Four-pointed stars that wink on and off over the obsidian.
+const GLINT = new BufferGeometry().setAttribute(
+  "position",
+  new Float32BufferAttribute(
+    [0, 1, 2, 3].flatMap((i) => {
+      const at = (a, r) => [Math.cos(a) * r, Math.sin(a) * r, 0];
+      const a = (i * Math.PI) / 2;
+      const r = i % 2 ? 0.17 : 0.11;
+      return [
+        ...at(a, r),
+        ...at(a + Math.PI / 4, 0.022),
+        ...at(a - Math.PI / 4, 0.022),
+        ...at(a + Math.PI / 4, 0.022),
+        ...at(a - Math.PI / 4, 0.022),
+        0,
+        0,
+        0,
+      ];
+    }),
+    3,
+  ),
+);
+const GLINTS = [
+  [0.02, 1.68, 0.12, 1.4],
+  [0.2, 1.36, 0.16, 1],
+  [-0.08, 1.3, 0.2, 0.9],
+];
+function Glints() {
+  const stars = useRef();
+  useFrame(({ camera }) => {
+    stars.current.children.forEach((star, i) => {
+      star.quaternion.copy(camera.quaternion);
+      const wink = Math.max(0, Math.sin(time.value * 1.5 + i * 2.1)) ** 3;
+      star.scale.setScalar(GLINTS[i][3] * (still() ? 0.8 : 0.001 + wink));
+    });
+  });
+  return (
+    <group ref={stars}>
+      {GLINTS.map(([x, y, z], i) => (
+        <mesh
+          key={i}
+          geometry={GLINT}
+          material={birdMat}
+          position={[x, y, z]}
+          raycast={noRaycast}
+        />
+      ))}
+    </group>
+  );
+}
+
 function Piece({ place, active, onHover, onSelect }) {
   const lift = useRef();
   const gl = useThree((s) => s.gl);
@@ -470,6 +522,7 @@ function Piece({ place, active, onHover, onSelect }) {
           receiveShadow
         />
         <mesh geometry={geo.ink} material={inkMat} raycast={noRaycast} />
+        {place.piece === "oracle" && <Glints />}
         {place.id === "harbour" && (
           // clicks between the ships count too
           <mesh visible={false} position={[0, 0, 0.6]}>

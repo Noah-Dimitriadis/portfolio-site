@@ -5,26 +5,31 @@ import {
   arcade,
   assemble,
   ball,
+  band,
   box,
   column,
   drum,
+  facets,
   gable,
   halfRing,
   lathe,
   paint,
+  plain,
   range,
   ring,
-  shard,
   slab,
 } from "./parts";
 
 const TAU = Math.PI * 2;
 
-// Paved ground under each building.
-const PLAZA = 0.05;
+// Every building stands on a thick turned base, like a piece on a war table, so
+// it can hang over a coast and still look solid. PLAZA is the height of its top.
+const PLAZA = 0.23;
 const plaza = (r) => [
-  drum(r, r * 1.02, 0.03, C.stone, 0, 0, 0, 40),
-  drum(r * 0.93, r * 0.93, 0.02, C.marbleDim, 0, 0.03, 0, 40),
+  drum(r * 1.01, r * 1.05, 0.06, C.stone, 0, 0, 0, 48),
+  drum(r * 0.97, r * 0.97, 0.09, C.marbleDim, 0, 0.06, 0, 48),
+  drum(r * 1.01, r * 1.01, 0.06, C.stone, 0, 0.15, 0, 48),
+  plain(drum(r * 0.94, r * 0.94, 0.02, C.marbleDim, 0, 0.21, 0, 48)),
 ];
 
 const steps = (w, d, n, h, y) =>
@@ -92,7 +97,7 @@ const roof = (w, d, h, y) => [
 function capital() {
   const y = PLAZA + 0.2;
   return [
-    plaza(1.05),
+    plaza(1.18),
     steps(1.36, 1.72, 4, 0.05, PLAZA),
     box(0.7, 0.56, 1.05, C.stone, 0, y),
     box(0.2, 0.4, 0.02, C.dark, 0, y, 0.53),
@@ -107,33 +112,64 @@ function capital() {
   ];
 }
 
-// Chess: a pavilion with a board for a floor and a king on the roof.
+const pawn = (x, z, color) =>
+  lathe(
+    [
+      [0, 0],
+      [0.05, 0],
+      [0.05, 0.02],
+      [0.022, 0.05],
+      [0.018, 0.1],
+      [0.034, 0.115],
+      [0.03, 0.15],
+      [0, 0.17],
+    ],
+    color,
+    x,
+    PLAZA,
+    z,
+    10,
+  );
+const king = (y) => [
+  lathe(
+    [
+      [0, 0],
+      [0.18, 0],
+      [0.18, 0.05],
+      [0.15, 0.07],
+      [0.15, 0.1],
+      [0.085, 0.16],
+      [0.055, 0.42],
+      [0.11, 0.45],
+      [0.11, 0.475],
+      [0.065, 0.5],
+      [0.12, 0.68],
+      [0.09, 0.7],
+      [0, 0.73],
+    ],
+    C.marble,
+    0,
+    y,
+  ),
+  box(0.03, 0.13, 0.03, C.bronze, 0, y + 0.715),
+  box(0.095, 0.03, 0.03, C.bronze, 0, y + 0.765),
+];
+
+// Chess: a temple with a board for a roof, a king on it and pawns at the door.
 function chess() {
-  const y = PLAZA + 0.1;
   const n = 8;
-  const cell = 1 / n;
-  const top = y + 0.03 + 0.52;
-  const pawn = (x, z, color) =>
-    lathe(
-      [
-        [0, 0],
-        [0.05, 0],
-        [0.05, 0.02],
-        [0.022, 0.05],
-        [0.018, 0.1],
-        [0.034, 0.115],
-        [0.03, 0.15],
-        [0, 0.17],
-      ],
-      color,
-      x,
-      PLAZA,
-      z,
-      10,
-    );
+  const cell = 0.128;
+  const y = PLAZA + 0.15;
+  const top = y + 0.52;
   return [
     plaza(0.92),
-    steps(1.12, 1.12, 2, 0.05, PLAZA),
+    steps(1.16, 1.16, 3, 0.05, PLAZA),
+    box(0.62, 0.5, 0.62, C.stone, 0, y),
+    box(0.2, 0.36, 0.02, C.dark, 0, y, 0.32),
+    peristyle(0.88, 0.88, 7, 7, 0.52, 0.034, y),
+    box(1.02, 0.05, 1.02, C.marble, 0, top),
+    box(0.98, 0.05, 0.98, C.marbleDim, 0, top + 0.05),
+    box(1.12, 0.04, 1.12, C.marble, 0, top + 0.1),
     range(n * n).map((i) => {
       const cx = i % n;
       const cz = Math.floor(i / n);
@@ -143,38 +179,11 @@ function chess() {
         cell,
         (cx + cz) % 2 ? C.pompeii : C.marble,
         (cx - 3.5) * cell,
-        y,
+        top + 0.14,
         (cz - 3.5) * cell,
       );
     }),
-    peristyle(0.8, 0.8, 4, 4, 0.52, 0.036, y + 0.03),
-    box(0.94, 0.05, 0.94, C.marble, 0, top),
-    box(0.9, 0.05, 0.9, C.marbleDim, 0, top + 0.05),
-    box(0.98, 0.025, 0.98, C.marble, 0, top + 0.1),
-    box(0.62, 0.05, 0.62, C.pompeii, 0, top + 0.125),
-    box(0.46, 0.05, 0.46, C.marble, 0, top + 0.175),
-    lathe(
-      [
-        [0, 0],
-        [0.18, 0],
-        [0.18, 0.05],
-        [0.15, 0.07],
-        [0.15, 0.1],
-        [0.085, 0.16],
-        [0.055, 0.42],
-        [0.11, 0.45],
-        [0.11, 0.475],
-        [0.065, 0.5],
-        [0.12, 0.68],
-        [0.09, 0.7],
-        [0, 0.73],
-      ],
-      C.marble,
-      0,
-      top + 0.225,
-    ),
-    box(0.03, 0.13, 0.03, C.bronze, 0, top + 0.94),
-    box(0.095, 0.03, 0.03, C.bronze, 0, top + 0.99),
+    king(top + 0.17),
     [-0.45, -0.15, 0.15, 0.45].map((x) => pawn(x, 0.71, C.pompeii)),
   ];
 }
@@ -189,20 +198,22 @@ function arena() {
     );
   const tier = (r, h, y) =>
     round(() => [
-      arcade(
-        wide(r) + 0.004,
-        h,
-        0.07,
-        [[0, wide(r) * 0.56, h * 0.78]],
-        C.marble,
-        0,
-        y,
-        r,
+      plain(
+        arcade(
+          wide(r) + 0.004,
+          h,
+          0.07,
+          [[0, wide(r) * 0.56, h * 0.78]],
+          C.marble,
+          0,
+          y,
+          r,
+        ),
       ),
       box(wide(r) * 0.8, h * 0.9, 0.02, C.dark, 0, y, r - 0.06),
     ]);
   const cornice = (r, y, color, h = 0.03) =>
-    round(() => box(wide(r) + 0.02, h, 0.11, color, 0, y, r));
+    band(r - 0.055, r + 0.055, h, color, y, bays);
   const y = PLAZA;
   const post = (z) => [
     box(0.016, 0.1, 0.016, C.bronze, 0, y + 0.05, z),
@@ -221,16 +232,13 @@ function arena() {
     cornice(0.84, y + 0.71, C.marble, 0.04),
     // seating
     range(4).map((k) =>
-      round(() =>
-        box(
-          wide(0.76 - k * 0.075) + 0.02,
-          0.4 - k * 0.1,
-          0.08,
-          k % 2 ? C.marble : C.marbleDim,
-          0,
-          y,
-          0.76 - k * 0.075,
-        ),
+      band(
+        0.69 - k * 0.07,
+        0.77 - k * 0.07,
+        0.4 - k * 0.1,
+        k % 2 ? C.marble : C.marbleDim,
+        y,
+        bays,
       ),
     ),
     box(0.46, 0.04, 0.8, C.grass, 0, y),
@@ -242,20 +250,23 @@ function arena() {
 
 // IBM GitOps: a war galley, eight oars a side for the eight Helm charts.
 function galley() {
-  const g = new BoxGeometry(2, 0.24, 0.42, 24, 3, 2);
-  const p = g.attributes.position;
-  for (let i = 0; i < p.count; i++) {
-    const t = p.getX(i);
-    const low = 0.5 - p.getY(i) / 0.24;
-    const width = Math.max(0.06, 1 - Math.abs(t) ** 3.2) * (1 - low * 0.45);
-    p.setXYZ(
-      i,
-      t * (1 - low * 0.06),
-      p.getY(i) + 0.12 + 0.2 * Math.abs(t) ** 4,
-      p.getZ(i) * width,
-    );
-  }
-  g.computeVertexNormals();
+  // Hull, rail and deck are cut to the same plan and rise together at the ends.
+  const cut = (length, h, beam, y, color, taper = 0) => {
+    const g = new BoxGeometry(2, h, beam, 32, 3, 2);
+    const p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const t = p.getX(i);
+      const low = (0.5 - p.getY(i) / h) * taper;
+      p.setXYZ(
+        i,
+        t * length * (1 - low * 0.06),
+        p.getY(i) + h / 2 + y + 0.2 * Math.abs(t * length) ** 4,
+        p.getZ(i) * Math.max(0.06, 1 - Math.abs(t) ** 3.2) * (1 - low * 0.45),
+      );
+    }
+    g.computeVertexNormals();
+    return paint(g, color);
+  };
   const mast = 0.95;
   const sail = new BoxGeometry(0.03, 0.56, 0.84, 1, 8, 7);
   const s = sail.attributes.position;
@@ -278,9 +289,9 @@ function galley() {
       for (let k = i; k < i + 3; k++) cc.setXYZ(k, red.r, red.g, red.b);
   }
   return [
-    paint(g, "#7d5a3a"),
-    box(1.7, 0.03, 0.44, C.pompeii, 0, 0.2),
-    box(1.6, 0.02, 0.34, "#b58d5c", 0, 0.225),
+    cut(1, 0.24, 0.42, 0, "#7d5a3a", 1),
+    cut(1.015, 0.05, 0.46, 0.2, C.pompeii),
+    cut(0.93, 0.02, 0.35, 0.24, "#b58d5c"),
     range(8).map((i) =>
       [-1, 1].map((side) =>
         box(0.018, 0.018, 0.42, "#d2b481", 0, 0, 0)
@@ -292,13 +303,15 @@ function galley() {
     box(0.03, 0.03, 0.92, "#6b4a2e", 0.05, 0.92),
     cloth,
     // ram, stern cabin and wheel
-    box(0.24, 0.05, 0.06, C.bronze, 1.02, 0.06),
-    box(0.26, 0.14, 0.24, C.marbleDim, -0.7, 0.23),
+    drum(0.012, 0.055, 0.42, C.bronze, 0, 0, 0, 8)
+      .rotateZ(-Math.PI / 2)
+      .translate(0.84, 0.2, 0),
+    box(0.26, 0.16, 0.24, C.marbleDim, -0.7, 0.26),
     gable(0.24, 0.09, 0.3, C.pompeii, 0, 0, 0)
       .rotateY(Math.PI / 2)
-      .translate(-0.7, 0.37, 0),
-    wheel(0.075, -0.47, 0.36, 0),
-    ball(0.05, C.bronze, -1.0, 0.46, 0),
+      .translate(-0.7, 0.42, 0),
+    wheel(0.075, -0.47, 0.37, 0),
+    ball(0.05, C.bronze, -1.0, 0.47, 0),
   ];
 }
 
@@ -322,7 +335,7 @@ function lighthouse() {
       ),
     ]);
   return [
-    plaza(0.74),
+    plaza(0.66),
     box(0.8, 0.08, 0.8, C.marbleDim, 0, y),
     box(0.6, 0.5, 0.6, C.marble, 0, y + 0.08),
     rack(0),
@@ -360,12 +373,38 @@ function lighthouse() {
   ];
 }
 
+// Polished obsidian: a six-sided point. Each face is as bright as it is square to
+// the viewer, stepping from near black to glare.
+const GLARE = ["#17121f", "#2a2139", "#443566", "#6f5ba3", "#ece3ff"];
+const crystal = (r, h, x, y, z, lean = 0) => {
+  const at = (i, k, level) => {
+    const a = (i / 6) * TAU + 0.35;
+    return [Math.cos(a) * r * k, level, Math.sin(a) * r * k];
+  };
+  const mid = h * 0.62;
+  const tri = [];
+  const hue = [];
+  range(6).forEach((i) => {
+    const [a, b] = [at(i, 0.72, 0), at(i + 1, 0.72, 0)];
+    const [c, d] = [at(i, 1, mid), at(i + 1, 1, mid)];
+    const turn = ((i + 0.5) / 6) * TAU + 0.35;
+    // the light sits a little left of the camera
+    const lit = (Math.cos(turn - GLINT) + 1) / 2;
+    const step = Math.min(3, Math.floor(lit * 4));
+    tri.push(a, c, b, b, c, d, c, [0, h, 0], d);
+    // the lower half of each face splits into a bright and a dim triangle
+    hue.push(GLARE[step], GLARE[Math.max(0, step - 1)], GLARE[step + 1]);
+  });
+  return facets(tri, hue).rotateZ(lean).translate(x, y, z);
+};
+const GLINT = Math.PI / 4 + 0.5;
+
 // obsidian-notes: a round oracle temple around a shard of obsidian.
 function oracle() {
   const y = PLAZA + 0.12;
   const h = 0.52;
   return [
-    plaza(0.8),
+    plaza(0.74),
     range(3).map((i) =>
       drum(
         0.64 - i * 0.05,
@@ -394,9 +433,9 @@ function oracle() {
     drum(0.55, 0.55, 0.025, C.marbleDim, 0, y + h + 0.06, 0, 32),
     drum(0.17, 0.54, 0.2, C.pompeii, 0, y + h + 0.085, 0, 32),
     drum(0.18, 0.18, 0.04, C.bronze, 0, y + h + 0.285, 0, 20),
-    shard(0.13, 0.62, C.obsidian, 0, y + h + 0.29, 0),
-    shard(0.07, 0.3, "#453a58", 0.13, y + h + 0.28, 0.05),
-    shard(0.06, 0.24, "#453a58", -0.1, y + h + 0.28, 0.08),
+    crystal(0.14, 0.66, 0, y + h + 0.29, 0),
+    crystal(0.08, 0.36, 0.14, y + h + 0.28, 0.06, -0.3),
+    crystal(0.07, 0.29, -0.12, y + h + 0.28, 0.09, 0.35),
   ];
 }
 
@@ -405,7 +444,7 @@ function odeon() {
   const y = PLAZA;
   const rows = 6;
   return [
-    plaza(0.96),
+    plaza(1),
     range(rows).map((i) =>
       halfRing(
         0.3 + i * 0.085,
@@ -456,7 +495,7 @@ function odeon() {
 function stoa() {
   const y = PLAZA + 0.08;
   return [
-    plaza(0.86),
+    plaza(0.92),
     box(1.4, 0.04, 0.74, C.marbleDim, 0, PLAZA, -0.12),
     box(1.32, 0.04, 0.66, C.marble, 0, PLAZA + 0.04, -0.12),
     box(1.2, 0.48, 0.05, C.stone, 0, y, -0.38),
@@ -498,13 +537,13 @@ function stoa() {
   ];
 }
 
-// This portfolio: a triumphal arch with a shell prompt for an inscription.
+// The portfolio site: a triumphal arch with a shell prompt for an inscription.
 function arch() {
   const y = PLAZA;
   const f = 0.235;
   return [
     plaza(0.82),
-    box(1.2, 0.06, 0.52, C.marbleDim, 0, y),
+    box(1.26, 0.06, 0.7, C.marbleDim, 0, y),
     arcade(
       1.1,
       0.72,
@@ -520,9 +559,9 @@ function arch() {
     ),
     [-0.5, -0.235, 0.235, 0.5].map((x) => [
       column(0.64, 0.03, C.marbleDim, x, y + 0.06, f + 0.02),
-      box(0.07, 0.06, 0.07, C.marble, x, y + 0.7, f + 0.02),
+      box(0.09, 0.08, 0.09, C.marble, x, y + 0.695, f + 0.02),
     ]),
-    box(1.2, 0.05, 0.54, C.marbleDim, 0, y + 0.77),
+    box(1.22, 0.05, 0.66, C.marbleDim, 0, y + 0.77),
     box(1.08, 0.27, 0.42, C.marble, 0, y + 0.82),
     box(0.66, 0.19, 0.02, C.dark, 0, y + 0.86, 0.215),
     // >_
@@ -559,9 +598,7 @@ function letters(em, fill, border) {
       const shape = trace(new Shape(), outline);
       shape.holes = holes.map((h) => trace(new Path(), h));
       const color = [C.ink, border, fill][i];
-      const plate = slab(shape, 0.012, color, 0, 0, i * 0.012);
-      plate.userData.plain = true;
-      return plate;
+      return plain(slab(shape, 0.012, color, 0, 0, i * 0.012));
     });
   });
 }
@@ -666,7 +703,7 @@ function academy() {
   const y = PLAZA + 0.1;
   const top = y + 0.62;
   return [
-    plaza(1.12),
+    plaza(1.22),
     drum(0.72, 0.74, 0.1, C.marbleDim, 0, PLAZA, -0.2, 36),
     drum(0.6, 0.6, 0.62, C.marble, 0, y, -0.2, 32),
     range(12).map((i) =>

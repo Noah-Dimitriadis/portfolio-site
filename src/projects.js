@@ -100,7 +100,7 @@ export const PROJECTS = [
   },
   {
     id: "portfolio",
-    title: "This Portfolio",
+    title: "Portfolio Site",
     year: "2026",
     desc: "The site you're on. The map is modelled in code with three.js, and the site ships as an nginx container to the k3s cluster at the centre of the map.",
     tags: ["React", "three.js", "Vite", "Docker"],
