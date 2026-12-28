@@ -24,6 +24,9 @@ const PLACES = {
 };
 
 const World = lazy(() => import("./map/World"));
+const CloudLayer = lazy(() =>
+  import("./map/World").then((m) => ({ default: m.CloudLayer })),
+);
 
 const hasWebGL = (() => {
   try {
@@ -322,6 +325,8 @@ export default function Journey({ children }) {
   const dialog = useRef();
   const labels = useRef({});
   const view = useRef({});
+  // how far the clouds have parted, and how much they cover: World to CloudLayer
+  const frame = useRef({ open: 0, cover: 1 });
   const sections = useRef([]);
   const project = PROJECTS.find((p) => p.id === selected);
 
@@ -385,6 +390,7 @@ export default function Journey({ children }) {
                 view={view}
                 labels={labels}
                 sections={sections}
+                frame={frame}
               />
               {PROJECTS.map((p) => (
                 <button
@@ -422,6 +428,7 @@ export default function Journey({ children }) {
                   {p.label}
                 </a>
               ))}
+              <CloudLayer frame={frame} running={running} />
             </Suspense>
           </MapBoundary>
         </div>

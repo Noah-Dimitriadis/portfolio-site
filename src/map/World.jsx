@@ -341,17 +341,22 @@ function Cloud({ shape, ...props }) {
   );
 }
 
+// Drawn in a layer of its own, two units tall whatever the map's zoom.
 function Clouds({ frame }) {
   const group = useRef();
   const deckGroup = useRef();
   const shapes = useMemo(buildClouds, []);
-  const { size } = useThree();
+  const { size, camera } = useThree();
   const aspect = size.width / size.height;
+  useLayoutEffect(() => {
+    camera.zoom = size.height / 2;
+    camera.updateProjectionMatrix();
+  }, [camera, size.height]);
   const bank = useMemo(() => cloudBank(aspect), [aspect]);
   const deck = useMemo(() => cloudDeck(aspect), [aspect]);
 
-  useFrame(({ camera, gl }, dt) => {
-    const { half, x, z, open, cover } = frame.current;
+  useFrame(({ gl }, dt) => {
+    const { open, cover } = frame.current;
     const { mood, screen, flash, sun } = cloudMat.uniforms;
     mood.value = MathUtils.smoothstep(cover, 0, 1);
     gl.getDrawingBufferSize(screen.value);
@@ -360,12 +365,6 @@ function Clouds({ frame }) {
     if (aspect > 1.1) sun.value.set(0.77, 0.64);
     else sun.value.set(0.5, 0.78);
     const g = group.current;
-    g.quaternion.copy(camera.quaternion);
-    g.position
-      .set(x, 0, z)
-      .addScaledVector(camera.getWorldDirection(new Vector3()), -25);
-    // depth is capped so the nearest clouds never reach the camera
-    g.scale.set(half, half, Math.min(half, 7.5));
     const t = time.value;
     bank.forEach((c, i) => {
       g.children[i].position.set(
@@ -780,13 +779,7 @@ function Rig({ selected, view, labels, frame, sections, onLive, onZoom }) {
     camera.zoom = size.height / c.h;
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
-    Object.assign(frame.current, {
-      x,
-      z,
-      half: c.h / 2,
-      open: c.open,
-      cover: c.cover,
-    });
+    Object.assign(frame.current, { open: c.open, cover: c.cover });
 
     const point = new Vector3();
     for (const q of PLACES) {
@@ -802,14 +795,16 @@ function Rig({ selected, view, labels, frame, sections, onLive, onZoom }) {
         el.style.transform = `translate(${lx}px, ${ly}px) translate(${q.piece === "galley" ? -66 : -50}%, 2px)`;
         continue;
       }
-      // Places off the edge keep a signpost there, pointing the way.
-      const rim = (el.offsetWidth || 120) / 2 + 14;
+      // Places out of view keep a signpost just inside the clouds, gathered at
+      // the top clear of the buildings, and join their building as it nears.
+      const bank = wide ? 0.44 - 0.42 * c.open : 0.1;
+      const rim =
+        (el.offsetWidth || 120) / 2 + Math.max(14, (bank * size.height) / 2);
       const px = MathUtils.clamp(lx, rim, size.width - rim);
-      // On phones they gather under the heading, clear of the buildings.
-      const away = wide ? 0 : MathUtils.smoothstep(Math.abs(lx - px), 0, 90);
+      const away = MathUtils.smoothstep(Math.abs(lx - px), 0, 90);
       const py = MathUtils.lerp(
         MathUtils.clamp(ly, 84, size.height - 120),
-        150 + 36 * SITES.indexOf(q),
+        (wide ? 100 : 150) + 36 * SITES.indexOf(q),
         away,
       );
       el.dataset.edge = lx - px > 40 ? "right" : px - lx > 40 ? "left" : "";
@@ -831,8 +826,8 @@ export default function World({
   view,
   labels,
   sections,
+  frame,
 }) {
-  const frame = useRef({ x: 0, z: 0, half: 6, open: 0, cover: 1 });
   return (
     <Canvas
       orthographic
@@ -840,6 +835,7 @@ export default function World({
       flat
       frameloop={running ? "always" : "never"}
       dpr={[1, 2]}
+      gl={{ alpha: false }}
       camera={{ near: 1, far: 170 }}
       onPointerMissed={() => onSelect(null)}
     >
@@ -866,6 +862,24 @@ export default function World({
           onSelect={onSelect}
         />
       ))}
+    </Canvas>
+  );
+}
+
+// The clouds sit above the map's HTML labels, so they need their own canvas.
+// A second full-screen layer is costly, so on sharp displays it is drawn a little
+// coarser and without antialiasing, which is what keeps scrolling at 60fps.
+export function CloudLayer({ frame, running }) {
+  return (
+    <Canvas
+      orthographic
+      flat
+      frameloop={running ? "always" : "never"}
+      dpr={[1, 1.5]}
+      gl={{ antialias: window.devicePixelRatio < 2 }}
+      camera={{ position: [0, 0, 10], near: 0.1, far: 20 }}
+      style={{ position: "absolute", inset: 0, pointerEvents: "none" }}
+    >
       <Clouds frame={frame} />
     </Canvas>
   );
