@@ -391,9 +391,19 @@ export default function Journey({ children }) {
     });
   }, []);
 
-  // Projects open in place; landmarks take you to their section.
+  // Projects open in place; landmarks take you to their section. Once there,
+  // clicking anywhere off its card goes back to the whole map.
   const select = (id) => {
-    if (PLACES[id]) go(`#${PLACES[id].section}`);
+    const holds = (el, y) => {
+      const { top, bottom } = el.getBoundingClientRect();
+      return top <= y && bottom > y;
+    };
+    const stop = sections.current
+      .slice(2)
+      .find((el) => holds(el, innerHeight / 2));
+    const place = PLACES[id]?.section;
+    if (place && place !== stop?.id) go(`#${place}`);
+    else if (stop) go("#projects");
     else setSelected(live ? id : null);
   };
 
