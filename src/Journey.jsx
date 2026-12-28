@@ -365,7 +365,7 @@ export default function Journey({ children }) {
 
   const sky = useRef();
 
-  const go = usePageTravel(sections, !flat);
+  const go = usePageTravel(sections, view, !flat);
   useMapGestures(world, view, live && !selected);
 
   // Only draw while some of the map is on screen.

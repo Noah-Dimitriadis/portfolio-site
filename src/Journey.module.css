@@ -483,6 +483,19 @@
   font-size: 16px;
 }
 
+/* a jump clears everything off the map until the camera is nearly there */
+.intro > *,
+.stage > :not(.dialog),
+.footer {
+  transition: opacity 0.35s;
+}
+:global(html[data-flying])
+  :is(.intro > *, .stage > :not(.dialog), .plaque, .footer) {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.16s;
+}
+
 /* ── No WebGL: plain sections on the page background ─────────────────────── */
 
 .track[data-flat] .stage {
