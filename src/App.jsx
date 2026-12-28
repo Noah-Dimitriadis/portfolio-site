@@ -117,7 +117,7 @@ function Nav() {
 // Set like the quote widget: a framed museum label beside a framed portrait.
 function Hero() {
   return (
-    <section className={styles.hero} id="top">
+    <section className={styles.hero}>
       <div className={styles.label} data-solid>
         <StoaFrame unit={1.6} />
         <div className={styles.labelText}>

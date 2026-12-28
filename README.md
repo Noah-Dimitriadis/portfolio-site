@@ -85,7 +85,7 @@ portfolio/
 │   ├── Journey.jsx     ← everything over the map: projects, experience, contact
 │   ├── experience.js   ← experience content
 │   ├── Thunder.jsx     ← lightning over the intro (click the sky)
-│   ├── useSnapToMap.js ← carries wheel scrolls from the intro to the map
+│   ├── usePageTravel.js← section jumps, and the glide from the intro to the map
 │   ├── App.module.css  ← all styles
 │   ├── index.css       ← global resets + colour and type vars
 │   └── main.jsx        ← entry point

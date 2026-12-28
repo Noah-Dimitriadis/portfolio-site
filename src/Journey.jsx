@@ -13,7 +13,7 @@ import { EXPERIENCE } from "./experience";
 import { PROJECTS } from "./projects";
 import StoaFrame from "./map/StoaFrame";
 import Thunder from "./Thunder";
-import useSnapToMap from "./useSnapToMap";
+import usePageTravel from "./usePageTravel";
 import styles from "./Journey.module.css";
 
 // Landmarks on the map that lead to a section of the page.
@@ -257,7 +257,8 @@ function Contact({ sectionRef }) {
 
 // ── The journey ───────────────────────────────────────────────────────────────
 
-// Drag to pan, pinch or ⌘/ctrl + scroll to zoom. Plain scrolling is left alone.
+// Drag to pan, pinch or ⌘/ctrl + scroll to zoom. Plain wheel scrolling is left
+// alone. On touch screens every drag belongs to the map while it fills the screen.
 function useMapGestures(world, view, enabled) {
   useEffect(() => {
     const el = world.current;
@@ -271,13 +272,30 @@ function useMapGestures(world, view, enabled) {
         y: (a.y + b.y) / 2,
       };
     };
-    const down = (e) => points.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const touch = matchMedia("(pointer: coarse)").matches;
+    let moved = 0; // how far this drag has gone, so it isn't taken for a click
+    let speed = { x: 0, y: 0, t: 0 };
+    const down = (e) => {
+      if (!points.size) moved = 0;
+      speed = { x: 0, y: 0, t: e.timeStamp };
+      points.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      view.current.held = true;
+    };
     const move = (e) => {
       const p = points.get(e.pointerId);
       if (!p) return;
       const before = points.size === 2 && spread();
-      if (points.size === 1)
-        view.current.pan?.(e.clientX - p.x, e.clientY - p.y);
+      const [dx, dy] = [e.clientX - p.x, e.clientY - p.y];
+      moved += Math.hypot(dx, dy);
+      if (points.size === 1) {
+        view.current.pan?.(dx, dy);
+        const ms = Math.max(1, e.timeStamp - speed.t);
+        speed = {
+          x: 0.6 * speed.x + (0.4 * dx) / ms,
+          y: 0.6 * speed.y + (0.4 * dy) / ms,
+          t: e.timeStamp,
+        };
+      }
       points.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (before) {
         const after = spread();
@@ -285,7 +303,19 @@ function useMapGestures(world, view, enabled) {
         view.current.zoom?.(after.d / before.d, after.x, after.y);
       }
     };
-    const up = (e) => points.delete(e.pointerId);
+    const up = (e) => {
+      if (!points.delete(e.pointerId) || points.size) return;
+      view.current.held = false;
+      // a flick glides on a little
+      if (touch && e.timeStamp - speed.t < 60)
+        view.current.pan?.(speed.x * 160, speed.y * 160);
+    };
+    const click = (e) => {
+      if (moved > 8 && e.detail) {
+        e.stopPropagation();
+        e.preventDefault();
+      }
+    };
     const wheel = (e) => {
       if (!e.ctrlKey && !e.metaKey) return;
       e.preventDefault();
@@ -294,21 +324,24 @@ function useMapGestures(world, view, enabled) {
       const rate = Math.abs(px) < 40 ? 0.012 : 0.003;
       view.current.zoom?.(Math.exp(-px * rate), e.clientX, e.clientY);
     };
-    const touch = (e) => e.touches.length > 1 && e.preventDefault();
+    const touchmove = (e) =>
+      (touch || e.touches.length > 1) && e.cancelable && e.preventDefault();
     const stop = { passive: false };
     el.addEventListener("pointerdown", down);
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
     window.addEventListener("pointercancel", up);
     el.addEventListener("wheel", wheel, stop);
-    el.addEventListener("touchmove", touch, stop);
+    el.addEventListener("touchmove", touchmove, stop);
+    el.addEventListener("click", click, true);
     return () => {
       el.removeEventListener("pointerdown", down);
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
       window.removeEventListener("pointercancel", up);
       el.removeEventListener("wheel", wheel, stop);
-      el.removeEventListener("touchmove", touch, stop);
+      el.removeEventListener("touchmove", touchmove, stop);
+      el.removeEventListener("click", click, true);
     };
   }, [world, view, enabled]);
 }
@@ -332,7 +365,7 @@ export default function Journey({ children }) {
 
   const sky = useRef();
 
-  useSnapToMap(sections);
+  const go = usePageTravel(sections, !flat);
   useMapGestures(world, view, live && !selected);
 
   // Only draw while some of the map is on screen.
@@ -360,8 +393,7 @@ export default function Journey({ children }) {
 
   // Projects open in place; landmarks take you to their section.
   const select = (id) => {
-    if (PLACES[id])
-      document.getElementById(PLACES[id].section).scrollIntoView();
+    if (PLACES[id]) go(`#${PLACES[id].section}`);
     else setSelected(live ? id : null);
   };
 
@@ -460,7 +492,8 @@ export default function Journey({ children }) {
               data-away={project || !live ? "" : undefined}
             >
               <button onClick={() => dialog.current.showModal()}>
-                View as a list
+                <span className={styles.roomy}>View as a list</span>
+                <span className={styles.tight}>List</span>
               </button>
               <div className={styles.zoom} role="group" aria-label="Map zoom">
                 <button
@@ -486,6 +519,13 @@ export default function Journey({ children }) {
                   +
                 </button>
               </div>
+              <a
+                href="#experience"
+                className={styles.onward}
+                aria-label="Continue to Experience"
+              >
+                Next ↓
+              </a>
             </div>
             <ListDialog dialog={dialog} />
           </>

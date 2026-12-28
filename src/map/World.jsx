@@ -275,8 +275,8 @@ function cloudBank(aspect) {
       const k = 100 + i * 2 + (side > 0 ? 0 : 1);
       const y = 1 - i * (2 / ny) + 0.05 * (jitter(k, 5) - 0.5);
       if (!wide) {
-        add(side * (aspect + 0.12 - inset(k)), y, size(k), jitter(k, 4) * 2.5, [
-          side * 0.2,
+        add(side * (aspect + 0.03 - inset(k)), y, size(k), jitter(k, 4) * 2.5, [
+          side * 0.34,
           0,
         ]);
         continue;
@@ -341,6 +341,8 @@ function Cloud({ shape, ...props }) {
   );
 }
 
+const NAV = 62; // px, as in App.module.css
+
 // Drawn in a layer of its own, two units tall whatever the map's zoom.
 function Clouds({ frame }) {
   const group = useRef();
@@ -366,10 +368,20 @@ function Clouds({ frame }) {
     else sun.value.set(0.5, 0.78);
     const g = group.current;
     const t = time.value;
+    // On phones, ring the part you can see: under the nav, above the toolbar.
+    const px = 2 / size.height;
+    const top = aspect > 1.1 ? 1 : 1 - NAV * px;
+    const foot =
+      aspect > 1.1 ? -1 : -1 + Math.max(0, size.height - innerHeight) * px;
+    const middle = (top + foot) / 2;
+    const reach = (top - foot) / 2;
     bank.forEach((c, i) => {
       g.children[i].position.set(
         c.x + c.out[0] * open + 0.05 * Math.sin(t * 0.13 + i * 1.7),
-        c.y + c.out[1] * open + 0.014 * Math.sin(t * 0.4 + i * 2.3),
+        middle +
+          c.y * reach +
+          c.out[1] * open +
+          0.014 * Math.sin(t * 0.4 + i * 2.3),
         c.z,
       );
     });
@@ -628,7 +640,7 @@ const STOPS = {
 };
 function stopView({ at, h, side }, aspect) {
   const wide = aspect > 1.1;
-  const height = wide ? h : h * 1.12;
+  const height = wide ? h : h * 1.25;
   return {
     x: across(at) - (wide ? side * height * aspect * 0.2 : 0),
     y: down(at) + (wide ? -0.5 : (height * 0.2) / SIN),
@@ -647,6 +659,8 @@ function journey(sections, vh) {
   let i = 0;
   while (i < boxes.length - 1 && boxes[i + 1] && boxes[i + 1].top <= 0) i++;
   const next = boxes[i + 1];
+  // phones grow the window as their toolbars tuck away; the map section doesn't
+  vh = Math.min(vh, boxes[MAP]?.height ?? vh);
   if (!next || next.top >= vh) return [i, 0];
   return [i, 1 - next.top / vh];
 }
@@ -706,7 +720,7 @@ function Rig({ selected, view, labels, frame, sections, onLive, onZoom }) {
     const spare = Math.max(0, (HOME.w + 4.5 - height * aspect) / 2);
     const [maxX, maxY] = [
       spare + 1.5 + near * height * aspect * 0.42,
-      2 + (near * height * 0.42) / SIN,
+      (wide ? 2 : 4.5) + (near * height * 0.42) / SIN,
     ];
     // far enough east to reach the academy and the harbour
     const east = 2 * (WORLD.x - HOME.x);
@@ -717,7 +731,8 @@ function Rig({ selected, view, labels, frame, sections, onLive, onZoom }) {
       x: HOME.x + u.x,
       y: HOME.y + u.y - 0.3,
       h: height / u.zoom,
-      open: MathUtils.clamp((u.zoom - 1) * 0.9, 0, 1),
+      // phones keep their thin border of cloud while zooming
+      open: wide ? MathUtils.clamp((u.zoom - 1) * 0.9, 0, 1) : 0,
       cover: 0,
     };
     const target = PROJECTS.find((q) => q.id === selected);
@@ -734,10 +749,12 @@ function Rig({ selected, view, labels, frame, sections, onLive, onZoom }) {
     }
 
     const [at, raw] = journey(sections.current, window.innerHeight);
-    const isLive = at === MAP ? raw < 0.3 : at === MAP - 1 && raw > 0.75;
+    const isLive = at === MAP ? raw < 0.25 : at === MAP - 1 && raw > 0.8;
     if (isLive !== live.current) onLive((live.current = isLive));
-    // Forget the visitor's zoom once they leave the map.
-    if (!isLive && (u.zoom !== 1 || u.x || u.y)) view.current.reset();
+    // Forget where the visitor had wandered to, but not until the map is out of
+    // the picture, or the camera would swing back to the middle on its way.
+    const gone = at > MAP || (at < MAP && raw === 0);
+    if (gone && (u.zoom !== 1 || u.x || u.y)) view.current.reset();
 
     const views = [
       // high above it all, in the clouds
@@ -761,7 +778,7 @@ function Rig({ selected, view, labels, frame, sections, onLive, onZoom }) {
     };
 
     const c = (now.current ??= { ...goal });
-    const pace = at === MAP && raw === 0 ? 5 : 9;
+    const pace = view.current.held ? 22 : at === MAP && raw === 0 ? 6 : 9;
     for (const k of Object.keys(goal))
       c[k] =
         still() || Math.abs(goal[k] - c[k]) < 0.0005
@@ -782,6 +799,7 @@ function Rig({ selected, view, labels, frame, sections, onLive, onZoom }) {
     Object.assign(frame.current, { open: c.open, cover: c.cover });
 
     const point = new Vector3();
+    const signs = [];
     for (const q of PLACES) {
       const el = labels.current[q.id];
       if (!el) continue;
@@ -797,19 +815,33 @@ function Rig({ selected, view, labels, frame, sections, onLive, onZoom }) {
       }
       // Places out of view keep a signpost just inside the clouds, gathered at
       // the top clear of the buildings, and join their building as it nears.
-      const bank = wide ? 0.44 - 0.42 * c.open : 0.1;
-      const rim =
-        (el.offsetWidth || 120) / 2 + Math.max(14, (bank * size.height) / 2);
+      const bank = wide ? 0.44 - 0.42 * c.open : 0.24;
+      const half = (el.offsetWidth || 120) / 2;
+      const rim = half + Math.max(14, (bank * size.height) / 2);
       const px = MathUtils.clamp(lx, rim, size.width - rim);
       const away = MathUtils.smoothstep(Math.abs(lx - px), 0, 90);
-      const py = MathUtils.lerp(
-        MathUtils.clamp(ly, 84, size.height - 120),
-        (wide ? 100 : 150) + 36 * SITES.indexOf(q),
-        away,
-      );
-      el.dataset.edge = lx - px > 40 ? "right" : px - lx > 40 ? "left" : "";
-      el.style.transform = `translate(${px}px, ${py}px) translate(-50%, 2px)`;
+      signs.push({ el, half, lx, ly, px, away });
     }
+    const pile = wide ? 100 : 150;
+    signs.forEach((s, i) => {
+      // one that's with its building keeps below any piled up over it
+      const under = signs.reduce((most, o, j) => {
+        const clear = Math.abs(o.px - s.px) - o.half - s.half;
+        const near = 1 - MathUtils.smoothstep(clear, 0, 40);
+        return Math.max(
+          most,
+          o === s ? 0 : o.away * near * (pile + 36 * j + 36),
+        );
+      }, 0);
+      const y = MathUtils.lerp(
+        MathUtils.clamp(s.ly, Math.max(84, under), size.height - 120),
+        pile + 36 * i,
+        s.away,
+      );
+      const off = s.lx - s.px;
+      s.el.dataset.edge = off > 40 ? "right" : off < -40 ? "left" : "";
+      s.el.style.transform = `translate(${s.px}px, ${y}px) translate(-50%, 2px)`;
+    });
   }, -1);
   return null;
 }
