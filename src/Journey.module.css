@@ -11,7 +11,6 @@
   height: 100lvh;
   background: #8f8893; /* dusk cloud, until the map draws */
   user-select: none;
-  /* sideways drags pan the map, vertical ones still scroll the page */
   touch-action: pan-y;
 }
 .world[data-live] {
@@ -23,9 +22,15 @@
 .world[data-hover] {
   cursor: pointer;
 }
-/* once zoomed in, drags go every way */
-.world[data-zoomed] {
+.world[data-live][data-zoomed] {
   touch-action: none;
+}
+/* with a finger, every drag moves the map; Next and the signs move the page */
+@media (pointer: coarse) {
+  .world[data-live],
+  .world[data-live] ~ .stage > * {
+    touch-action: none;
+  }
 }
 
 .loading {
@@ -84,8 +89,8 @@
   z-index: 1;
   display: flex;
   flex-direction: column;
-  min-height: calc(100vh - 66px);
-  min-height: calc(100svh - 66px);
+  min-height: calc(100vh - var(--nav));
+  min-height: calc(100svh - var(--nav));
   margin-bottom: 45vh;
   overflow-x: clip;
 }
@@ -93,14 +98,13 @@
   margin-bottom: 0;
   background: linear-gradient(#5b5868, #c9a983);
 }
-/* touch momentum can't be steered from script, so the browser does the snapping */
-@media (pointer: coarse) {
-  :global(html):has(.track:not([data-flat])) {
-    scroll-snap-type: y proximity;
-  }
-  .stage {
-    scroll-snap-align: start;
-  }
+/* catches a flick down from the intro; usePageTravel says when */
+:global(html[data-catch]) {
+  scroll-snap-type: y proximity;
+}
+:global(html[data-catch]) .stage {
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
 }
 
 .thunder {
@@ -136,6 +140,7 @@
 
 .stage,
 .stop {
+  outline: none; /* focused when jumped to */
   position: relative;
   z-index: 1;
   pointer-events: none;
@@ -178,7 +183,8 @@
   opacity: 0;
   visibility: hidden;
 }
-.controls button {
+.controls button,
+.onward {
   min-height: 40px;
   padding: 0 16px;
   border: 1px solid var(--bronze);
@@ -194,6 +200,16 @@
 .controls button:disabled {
   color: var(--stone);
   cursor: default;
+}
+.tight,
+.onward {
+  display: none;
+}
+@media (pointer: coarse) {
+  .onward {
+    display: grid;
+    place-items: center;
+  }
 }
 .zoom {
   display: flex;
@@ -509,13 +525,19 @@
   .dialogBody {
     padding: 28px 22px 12px;
   }
+  .roomy {
+    display: none;
+  }
+  .tight {
+    display: inline;
+  }
 
   /* the landmark shows above, the plaque scrolls up over it */
   .stop {
     min-height: 0;
     scroll-margin-top: 0;
     align-items: flex-end;
-    padding: 58vh 16px 24px;
+    padding: 52vh 16px 24px;
   }
   .plaque {
     width: 100%;

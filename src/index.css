@@ -7,6 +7,7 @@
 }
 
 :root {
+  --nav: 62px;
   --smoke: #2b2a28;
   --basalt: #383633;
   --field: #1b1814;
@@ -26,7 +27,7 @@
 
 html {
   scroll-behavior: smooth;
-  scrollbar-gutter: stable; /* no shift while useSnapToMap locks scrolling */
+  scrollbar-gutter: stable; /* no shift while usePageTravel locks scrolling */
   scrollbar-color: var(--road) var(--smoke);
 }
 
