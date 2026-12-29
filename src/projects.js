@@ -79,7 +79,7 @@ export const PROJECTS = [
     id: "homelab",
     title: "Homelab",
     year: "2026",
-    desc: "The server under all of it: a single-node k3s cluster with ingress-nginx, a shared Postgres 16 instance, Cloudflare tunnels, a WireGuard VPN and a media server. Prometheus, Grafana, Loki and eBPF request metrics keep an eye on it all.",
+    desc: "The server under all of it: a single-node k3s cluster with ingress-nginx, a shared Postgres 16 instance and Cloudflare tunnels. Prometheus, Grafana, Loki and eBPF request metrics keep an eye on it all.",
     tags: ["k3s", "PostgreSQL", "Grafana", "Loki", "Cloudflare"],
     url: null,
     github: null,
